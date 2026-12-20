@@ -1,0 +1,13 @@
+# Original game files: never part of this repo.
+*.tzx
+*.tap
+*.z80
+*.sna
+*.TZX
+*.TAP
+*.Z80
+*.SNA
+# Build output.
+/build/
+__pycache__/
+.DS_Store
