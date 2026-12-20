@@ -36,7 +36,8 @@ A patch that turns your own copy of **Jetpac** (Ultimate Play The Game, 1983) in
 - A ZX Spectrum Next (or an emulator of it, such as ZEsarUX or CSpect).
 - Your own copy of the **tape edition** of Jetpac, as a `.tzx`, `.tap`, `.z80` or `.sna` file. The usual tape
   images and snapshots of the 1983 tape release work.
-- `JetpacPatch.nex` from the releases of this repository.
+- `JetpacPatch.nex`: download it from the [releases](https://github.com/maciejmiklas/jetpack-next-patch/releases)
+  (https://github.com/maciejmiklas/jetpack-next-patch/releases).
 
 This repository holds no part of the original game. The patch only works with a copy that you provide.
 
