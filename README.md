@@ -1,5 +1,7 @@
 # Jetpac for the ZX Spectrum Next
 
+[![Downloads](https://img.shields.io/github/downloads/maciejmiklas/jetpack-next-patch/total)](https://github.com/maciejmiklas/jetpack-next-patch/releases)
+
 A patch that turns your own copy of **Jetpac** (Ultimate Play The Game, 1983) into a native ZX Spectrum Next game,
 `Jetpac.nex`. The game plays the same as the original, at the same speed, and it looks better.
 
