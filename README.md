@@ -55,7 +55,7 @@ a broken game.
 1. Copy `JetpacPatch.nex` and your Jetpac file into the same folder on the SD card.
 2. On the Next, open that folder in the Browser and run `JetpacPatch.nex`.
 3. It lists the files in the folder. Select your Jetpac file with **Q**/**A** or the cursor keys and press
-   **ENTER**.
+   **ENTER**. The border below the list shows the raster bars and scroller of the game's loading screen.
 4. The patch tells you what happened:
    - `Patch successful!`: it wrote `Jetpac.nex` into the same folder.
    - `Cannot patch this file`: the file isn't a supported Jetpac. Select another one.

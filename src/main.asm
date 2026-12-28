@@ -51,9 +51,11 @@ ATTR_TITLE              = %01000110             ; Bright yellow.
 ATTR_SELECT             = %01111000             ; Bright black on white.
 ATTR_OK                 = %01000100             ; Bright green.
 ATTR_ERROR              = %01000010             ; Bright red.
+ATTR_INFO               = %01000101             ; Bright cyan.
 
 LIST_TOP                = 4                     ; Screen row of the first file.
-LIST_ROWS               = 14
+LIST_ROWS               = 9
+INFO_ROW                = 14                    ; Help below the list, 4 rows.
 LIST_MAX                = 64                    ; Files kept.
 NAME_SIZE               = 128                   ; Longer names are skipped.
 STATUS_ROW              = 21
@@ -79,6 +81,7 @@ Start:
     EI
     XOR A
     OUT ($FE), A                                ; Black border.
+    CALL SplashOn                               ; Raster bars and scroller below the screen.
     CALL ReadFolder
 
 .screen
@@ -140,7 +143,21 @@ DrawScreen:
     LD BC, $1300
     LD HL, txtKeys
     LD A, ATTR_TEXT
-    JP PrintAt
+    CALL PrintAt
+    LD HL, txtInfo                              ; Help: 4 rows from INFO_ROW.
+    LD B, INFO_ROW
+.info
+    PUSH BC
+    LD C, 0
+    LD A, ATTR_INFO
+    CALL PrintAt
+    INC HL                                      ; After the 0.
+    POP BC
+    INC B
+    LD A, B
+    CP INFO_ROW + 4
+    JR NZ, .info
+    RET
 
 ; The file list, scrolled so that the selected file is visible.
 DrawList:
@@ -339,15 +356,16 @@ AttrAddr:
 ;                         Keyboard                         ;
 ;----------------------------------------------------------;
 ; Waits until no key is pressed, then for one of: up (Q, 7, cursor up), down (A, 6, cursor
-; down), ENTER. Returns A = 'U', 'D' or 'E'.
+; down), ENTER. Returns A = 'U', 'D' or 'E'. Runs the border effect once per frame.
 WaitKey:
+    CALL SplashFrame
     XOR A
     IN A, ($FE)
     CPL
     AND $1F
     JR NZ, WaitKey
 .wait
-    HALT
+    CALL SplashFrame
     LD A, $FB                                   ; Q.
     IN A, ($FE)
     BIT 0, A
@@ -1306,6 +1324,10 @@ txtOutput:      DB "Jetpac.nex", 0
 txtTitle:       DB "JETPAC FOR THE ZX SPECTRUM NEXT", 0
 txtSelect:      DB "Select your original Jetpac:", 0
 txtKeys:        DB "Q/A or cursor keys, ENTER", 0
+txtInfo:        DB "Jetpac file missing? Copy it to", 0 ; 4 rows, 32 columns at most.
+                DB "this folder: .tzx .tap .z80 .sna", 0
+                DB "Info & cheats: github.com/", 0
+                DB "maciejmiklas/jetpac-next-patch", 0
 txtNoFiles:     DB "No files in this folder.", 0
 txtReading:     DB "Reading...", 0
 txtNotGame:     DB "Cannot patch this file:", 0
@@ -1317,6 +1339,7 @@ txtCannotWrite: DB "Cannot write Jetpac.nex.", 0
 txtDone:        DB "Patch successful!", 0
 txtDone2:       DB "Restart Next and enjoy the game!", 0
 
+    INCLUDE "splash.asm"
     INCLUDE "patch_info.asm"                    ; CRC, copy runs (tools/make_patch.py).
 
 nexHeader:
