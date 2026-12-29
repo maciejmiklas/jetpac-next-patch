@@ -30,6 +30,8 @@ A patch that turns your own copy of **Jetpac** (Ultimate Play The Game, 1983) in
   and on.
 - **Loading screen.** The original loading screen stays, with "PRESS ANY KEY" instead of "LOADING", colour
   gradients, a flowing jet exhaust and bouncing raster bars made with the Copper, and a wavy scroller in the border.
+- SPACE pauses the game
+- Arrow Keys on Next work
 - **Cheat.** Type the author's name of Fred in Space on the menu for 20 lives.
 
 
