@@ -11,10 +11,9 @@
     ORG $6291 : DS 147, 0         ; $6291-$6323 menu_colour_table+4
     ORG $6329 : DS 1508, 0        ; $6329-$690C ResetPlayerData_1
     ORG $690F : DS 17, 0          ; $690F-$691F explosion_sprite_table
-    ORG $6923 : DS 155, 0         ; $6923-$69BD FrameRateLimiter_0
-    ORG $69C1 : DS 3, 0           ; $69C1-$69C3 NewActor_0+4
-    ORG $69C5 : DS 15, 0          ; $69C5-$69D3 NewActor_0+8
-    ORG $69D6 : DS 1419, 0        ; $69D6-$6F60 NewActor_0+25
+    ORG $6923 : DS 154, 0         ; $6923-$69BC FrameRateLimiter_0
+    ORG $69C1 : DS 19, 0          ; $69C1-$69D3 NewActor_0+4
+    ORG $69D6 : DS 1419, 0        ; $69D6-$6F60 NewActorNoPause+15
     ORG $6F64 : DS 347, 0         ; $6F64-$70BE BufferCopySpriteData+3
     ORG $70C4 : DS 244, 0         ; $70C4-$71B7 DisplayPlayerLives_1+5
     ORG $71BB : DS 20, 0          ; $71BB-$71CE ClearScreen+3
@@ -24,8 +23,7 @@
     ORG $72AB : DS 143, 0         ; $72AB-$7339 ActorEraseDestroyed+3
     ORG $7341 : DS 6, 0           ; $7341-$7346 ReadInputLR+3
     ORG $7349 : DS 18, 0          ; $7349-$735A ReadInputLR+11
-    ORG $735D : DS 23, 0          ; $735D-$7373 ReadInputLR_0+4
-    ORG $7377 : DS 8, 0           ; $7377-$737E ReadInputFire+3
+    ORG $735D : DS 34, 0          ; $735D-$737E ReadInputLR_0+4
     ORG $7381 : DS 18, 0          ; $7381-$7392 ReadInputFire_0+2
     ORG $7396 : DS 8, 0           ; $7396-$739D ReadInputThrust+3
     ORG $73A0 : DS 141, 0         ; $73A0-$742C ReadInputThrust_0+2
@@ -39,5 +37,5 @@
     ORG $61EA : DB $C0            ; StartGame+5
     ORG $628E : DB $47            ; menu_colour_table+1
     ORG $6290 : DB $47            ; menu_colour_table+3
-    ORG $69D4 : DB $CE            ; NewActor_0+23
-    ORG $69D5 : DB $5D            ; NewActor_0+24
+    ORG $69D4 : DB $CE            ; NewActorNoPause+13
+    ORG $69D5 : DB $5D            ; NewActorNoPause+14

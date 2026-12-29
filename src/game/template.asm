@@ -324,9 +324,16 @@ NxRasterLine:
     RET
 
 ; Replaces "ld hl,$00c0" in FrameRateLimiter: HL = pause loops, 192 minus the time debt of the
-; sprite drawing (and minus the time of this call). Changes: A, flags.
+; sprite drawing (and minus the time of this call). Tape: SPACE pauses (NxSpacePause).
+; Changes: A, flags.
 NxPauseLength:
     NX_FAST
+    IFDEF NX_TAPE
+    LD A, $7F                                   ; Row: SPACE,SYM SHIFT,M,N,B.
+    IN A, ($FE)
+    RRA
+    CALL NC, NxSpacePause                       ; SPACE is pressed.
+    ENDIF
     PUSH DE
     LD HL, (nxDebt)
     LD DE, NX_PAUSE_MAX_PAY * 16
@@ -389,6 +396,141 @@ nxSelReg:
     DS 48
 nxIrqStack:
 
+    IFDEF NX_TAPE
+; Tape: the original controls. The menu option KEYBOARD/JOYSTICK selects the original keys
+; (left Z C B M, right X V N SYM SHIFT, thrust Q-P, fire A-ENTER, hover 1-0) or the
+; Kempston/MD joystick. The arrow keys work in both. The Next keyboard sends an arrow key as
+; CAPS SHIFT + 5 (left), 6 (down), 7 (up) or 8 (right).
+
+; Reads the arrow keys. Returns A in the Kempston bits of the tape, 000FUDLR, active low
+; (the other bits are 1). Changes: A.
+NxReadArrows:
+    LD A, $FE                                   ; Row: CAPS SHIFT,Z,X,C,V.
+    IN A, ($FE)
+    RRA
+    LD A, $FF                                   ; No CAPS SHIFT, no arrow key.
+    RET C
+    PUSH BC
+    LD C, A
+    LD A, $EF                                   ; Row: 0,9,8,7,6.
+    IN A, ($FE)
+    BIT 2, A                                    ; 8: right.
+    JR NZ, .noRight
+    RES 0, C
+.noRight
+    BIT 4, A                                    ; 6: down.
+    JR NZ, .noDown
+    RES 2, C
+.noDown
+    BIT 3, A                                    ; 7: up.
+    JR NZ, .noUp
+    RES 3, C
+.noUp
+    LD A, $F7                                   ; Row: 1,2,3,4,5.
+    IN A, ($FE)
+    BIT 4, A                                    ; 5: left.
+    JR NZ, .noLeft
+    RES 1, C
+.noLeft
+    LD A, C
+    POP BC
+    RET
+
+; Replaces ReadInterface2Joystick: the Kempston/MD joystick and the arrow keys. Changes: A.
+NxReadJoystickArrows:
+    NX_FAST
+    PUSH BC
+    CALL NxReadJoystick
+    LD B, A
+    CALL NxReadArrows
+    AND B
+    POP BC
+    NX_SLOW
+    RET
+
+; Replaces "ld a,(game_options)" of ReadInputLR: returns left or right of the arrow keys,
+; else reads the keys or the joystick like the original. Changes: A, flags (B on the original
+; path).
+NxReadLR:
+    NX_FAST
+    CALL NxReadArrows
+    OR %11111100                                ; Left and right only.
+    INC A                                       ; $FF: none.
+    JR Z, .original
+    DEC A
+    NX_SLOW
+    RET
+.original
+    NX_SLOW
+    LD A, (game_options)
+    JP ReadInputLR + 3
+
+; Replaces "ld a,(game_options)" of ReadInputThrust: arrow up thrusts, else reads the keys or
+; the joystick like the original. Changes: A, flags (B on the original path).
+NxReadThrust:
+    NX_FAST
+    CALL NxReadArrows
+    OR %11110111                                ; Up only.
+    INC A                                       ; $FF: none.
+    JR Z, .original
+    DEC A
+    NX_SLOW
+    RET
+.original
+    NX_SLOW
+    LD A, (game_options)
+    JP ReadInputThrust + 3
+
+; Replaces "ld a,(game_options)" of JetmanApplyGravity: the joystick path as the original, or
+; the hover keys 1-0 of the original. With CAPS SHIFT held, 5, 7 and 8 are the arrow keys left,
+; up and right and do not hover. 6 is arrow down, which hovers.
+NxHover:
+    LD A, (game_options)
+    BIT 1, A                                    ; Use Joystick?
+    JP NZ, JetmanFlyCheckThrust                 ; Jump if so (arrow down hovers there).
+    NX_FAST
+    PUSH BC
+    LD BC, %00011111 << 8 | %00011111           ; B: keys 0-6, C: keys 1-5 that hover.
+    LD A, $FE                                   ; Row: CAPS SHIFT,Z,X,C,V.
+    IN A, ($FE)
+    RRA
+    JR C, .read
+    LD BC, %00010011 << 8 | %00001111           ; Arrow keys: not 8 and 7, not 5.
+.read
+    LD A, $F7                                   ; Row: 1,2,3,4,5.
+    IN A, ($FE)
+    CPL
+    AND C
+    LD C, A
+    LD A, $EF                                   ; Row: 0,9,8,7,6.
+    IN A, ($FE)
+    CPL
+    AND B
+    OR C                                        ; NZ: a hover key is pressed.
+    POP BC
+    NX_SLOW                                     ; Keeps the flags.
+    JP NZ, JetmanVelSetYMin                     ; Hover Jetman.
+    JP JetmanFalling
+
+; Replaces "ld a,$fe" and "out ($fd),a" of NewActor: the original pause while SHIFT is held,
+; but not while an arrow key (CAPS SHIFT + 5-8) is held. Changes: A, flags.
+NxShiftPause:
+    LD A, $FE                                   ; Row: CAPS SHIFT,Z,X,C,V.
+    IN A, ($FE)
+    RRA
+    JP C, NewActorNoPause                       ; SHIFT is not held.
+    LD A, $EF                                   ; Row: 0,9,8,7,6.
+    IN A, ($FE)
+    AND %00011100                               ; 8, 7, 6.
+    CP %00011100
+    JP NZ, NewActorNoPause                      ; An arrow key.
+    LD A, $F7                                   ; Row: 1,2,3,4,5.
+    IN A, ($FE)
+    BIT 4, A                                    ; 5.
+    JP Z, NewActorNoPause                       ; An arrow key.
+    JR NxShiftPause                             ; Pause.
+
+    ELSE
 ; Replaces ReadInterface2Joystick, ReadInputLR, ReadInputFire and ReadInputThrust: the keys
 ; and the joystick are always read together, the menu option KEYBOARD/JOYSTICK does not matter.
 ; Returns the Interface 2 format the game expects, active low:
@@ -423,19 +565,11 @@ NxReadInput:
     NX_SLOW
     RET
 
-    IFDEF NX_TAPE
-NX_IN_RIGHT             = %11111110             ; Tape: Kempston bits 000FUDLR.
-NX_IN_LEFT              = %11111101
-NX_IN_DOWN              = %11111011
-NX_IN_UP                = %11110111
-NX_IN_FIRE              = %11101111
-    ELSE
-NX_IN_FIRE              = %11111110             ; Cartridge: Interface 2 bits 000LRDUF.
+NX_IN_FIRE              = %11111110             ; Interface 2 bits 000LRDUF.
 NX_IN_UP                = %11111101
 NX_IN_DOWN              = %11111011
 NX_IN_RIGHT             = %11110111
 NX_IN_LEFT              = %11101111
-    ENDIF
 
 ; Keyboard row, key bit, NX_IN_xxx. The arrow keys on the Next keyboard are CAPS SHIFT + 5-8.
 nxKeyMap:
@@ -451,6 +585,8 @@ nxKeyMap:
     DB $FE, %00010, NX_IN_FIRE                  ; Z
     DB $BF, %00001, NX_IN_FIRE                  ; ENTER
     DB 0
+
+    ENDIF
 
 ; Reads Kempston/MD port $1F (active high: bit 0 right, 1 left, 2 down, 3 up, 4 fire) and
 ; returns the bits in the Interface 2 format (see NxReadInput). Changes: A.
@@ -639,6 +775,36 @@ NxEnd:
     INCLUDE "nx_exhaust.asm"
     IFDEF NX_TAPE
     INCLUDE "nx_splash.asm"
+
+; Tape: SPACE toggles the pause (the cartridge port fires with SPACE). Called by NxPauseLength:
+; waits until SPACE is released, pressed and released again. SPACE is no game key, the original
+; reads only B, N, M and SYM SHIFT of its row. Changes: A, flags.
+NxSpacePause:
+    PUSH BC
+    CALL .release
+.press
+    LD A, $7F                                   ; Row: SPACE,SYM SHIFT,M,N,B.
+    IN A, ($FE)
+    RRA
+    JR C, .press                                ; Paused until SPACE is pressed again.
+    CALL .release
+    POP BC
+    RET
+.release
+    CALL .debounce
+.wait
+    LD A, $7F
+    IN A, ($FE)
+    RRA
+    JR NC, .wait                                ; SPACE is still held.
+.debounce
+    LD BC, 21500                                ; About 20 ms at 28 MHz.
+.loop
+    DEC BC
+    LD A, B
+    OR C
+    JR NZ, .loop
+    RET
     ENDIF
 NxDataEnd:
     IFDEF NX_TAPE

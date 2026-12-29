@@ -4,6 +4,7 @@
 
 SYSVAR_FRAMES:                  EQU $5C78
 stack_memory:                   EQU $5CCB
+game_options:                   EQU $5CF3
 jetman_motion:                  EQU $5D00
 rocket_state:                   EQU $5D30
 rocket_module_state:            EQU $5D38
@@ -32,6 +33,7 @@ SfxPlayExplosion:               EQU $685F
 AnimateExplosion_2:             EQU $6909
 FrameRateLimiter:               EQU $691B
 NewActor:                       EQU $69A8
+NewActorNoPause:                EQU $69C7
 BufferCopySpriteData:           EQU $6F61
 DisplayPlayerLives:             EQU $70A4
 DrawFontChar:                   EQU $714C
@@ -45,6 +47,9 @@ ReadInterface2Joystick:         EQU $733A
 ReadInputLR:                    EQU $733E
 ReadInputFire:                  EQU $7374
 ReadInputThrust:                EQU $7393
+JetmanApplyGravity:             EQU $7426
+JetmanFalling:                  EQU $7447
+JetmanVelSetYMin:               EQU $746D
 JetmanFlyCheckThrust:           EQU $7473
 DrawPlatforms:                  EQU $766D
 jetman_sprite_table:            EQU $76FA

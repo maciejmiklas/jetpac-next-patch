@@ -33,13 +33,8 @@
 
 ; NewActor_0
     ORG $69BD
-    ld a,$bf                ; NEXT: was $fe. Row: H,J,K,L,Enter
-    nop                     ; NEXT: was "out ($fd),a": A=$7F would page memory via port $7FFD.
-    nop                     ; NEXT: the key row is set by "in a,($fe)" anyway.
-
-; NewActor_0+6
-    ORG $69C3
-    bit 4,a                 ; NEXT: was "bit 0,a" (SHIFT), the arrow keys press
+    jp NxShiftPause         ; NEXT: was "ld a,$fe" and "out ($fd),a": pauses while SHIFT
+    nop                     ; is held, but not for the arrow keys, which press SHIFT
 
 ; BufferCopySpriteData
     ORG $6F61
@@ -79,9 +74,9 @@
 
 ; ReadInterface2Joystick
     ORG $733A
-    jp NxReadInput          ; NEXT: was "in a,($1f)" and "cpl", reads the keys and the
-    nop                     ; Kempston/MD joystick (main.asm), Kempston bits like the tape.
-    jp NxReadInput          ; NEXT: was "ld a,(game_options)", keys and joystick
+    jp NxReadJoystickArrows ; NEXT: was "in a,($1f)" and "cpl", reads the Kempston/MD
+    nop                     ; joystick and the arrow keys (main.asm).
+    jp NxReadLR             ; NEXT: was "ld a,(game_options)", the arrow keys first
 
 ; ReadInputLR+9
     ORG $7347
@@ -93,10 +88,6 @@
     nop                     ; NEXT: was "out ($fd),a": A=$7F would page memory via port $7FFD.
     nop                     ; NEXT: the key row is set by "in a,($fe)" anyway.
 
-; ReadInputFire
-    ORG $7374
-    jp NxReadInput          ; NEXT: was "ld a,(game_options)", keys and joystick
-
 ; ReadInputFire_0
     ORG $737F
     nop                     ; NEXT: was "out ($fd),a": A=$7F would page memory via port $7FFD.
@@ -104,7 +95,7 @@
 
 ; ReadInputThrust
     ORG $7393
-    jp NxReadInput          ; NEXT: was "ld a,(game_options)", keys and joystick
+    jp NxReadThrust         ; NEXT: was "ld a,(game_options)", the arrow keys first
 
 ; ReadInputThrust_0
     ORG $739E
@@ -113,9 +104,8 @@
 
 ; JetmanApplyGravity+7
     ORG $742D
-    jp JetmanFlyCheckThrust ; NEXT: was "ld a,(game_options)": always the joystick
-                            ; path, hover is "down" (A, arrow down, joystick down)
-                            ; instead of the number keys, which are the arrows.
+    jp NxHover              ; NEXT: was "ld a,(game_options)", the number keys hover,
+                            ; but not 5, 7 and 8 of the arrow keys (main.asm).
 
 ; JetmanApplyGravity_0
     ORG $7439
